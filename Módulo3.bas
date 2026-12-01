@@ -157,3 +157,14 @@ Public Sub Cerrar_Todos_Menus()
     Next i
     On Error GoTo 0
 End Sub
+
+Public sub Limpiar_zona()
+    '========================
+        thisWorkbook.Sheets("E-Concept").Range("BY50:NE157").Clear
+    '========================
+End sub
+Public sub Limpiar_zona_2()
+    '========================
+        thisWorkbook.Sheets("E-Concept").Range("NQ85:QI190").Clear
+    '========================
+End sub
