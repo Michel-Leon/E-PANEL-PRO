@@ -3,6 +3,10 @@ Attribute VB_Name = "M�dulo1"
 '============== vARIABLES GLOBALES ===================
 Public wsActual As Worksheet
 Public ResultadoENV As String
+Public ResultadoACC As String
+Public ResultadoUF As String
+Public ResultadoLSS As String
+public ResultadoRNE As String
 
 '============== Mover Bloque ===================
 Public Sub MoverBloque(ByVal ref As String, ByVal BD As String, _
