@@ -315,8 +315,84 @@ Public IP as string, Color as string
             End Select
         End With
     end sub
+'====BARRAJE 
+    Private sub OrientacionBRR_Change()
+        dim Dato as string
+        Dato = Me.OleObjects("OrientacionBRR").Object.Value
+        With Me.OLEObjects("AmperajeBRR").Object
+            .Clear
+            Select Case Dato
+                Case "Horizontal Bus Bar"
+                    .AddItem "3200A"
+                    .AddItem "4000A"
+                    .AddItem "6300A"
+                Case "Vertical Bus Bar"
+                    .AddItem "3200A"
+            End Select
+        End With
+    end sub
+'====TRANSFERENCIA
+    Private sub EquipoTRF_Change()
+        dim Dato as string
+        Dato = Me.OleObjects("EquipoTRF").Object.Value
+        With Me.OLEObjects("MandoTRF").Object
+            .Clear
+            Select Case Dato
+                Case "ATS480"
+                    .AddItem "NA"
+                Case "NSX630"
+                    .AddItem "Mando Motorizado"
+            End Select
+        End With
+        With Me.OLEObjects("OrientacionTRF").Object
+            .Clear
+            Select Case Dato
+                Case "ATS480"
+                    .AddItem "Vertical"
+                Case "NSX630"
+                    .AddItem "Horizontal"
+            End Select
+        End With
+        with Me.OLEObjects("PilotosTRF").Object
+            .Clear
+            Select Case Dato
+                Case "ATS480"
+                    .AddItem "NA"
+                Case "NSX630"
+                    .AddItem "NA"
+                    .AddItem "Pilotos X6"
+                    .AddItem "Pilotos X12"
+            End Select
+        End With
+        with Me.OLEObjects("UnidadesTRF").Object
+            .Clear
+            Select Case Dato
+                Case "ATS480"
+                    .AddItem "9u"
+                    .AddItem "18u"
+                Case "NSX630"
+                    .AddItem "12u"
+            End Select
+        End With
+    end sub
+    Private sub PilotosTRF_Change()
+        dim Dato as string
+        Dato = Me.OleObjects("PilotosTRF").Object.Value
+        With Me.OLEObjects("AdicionalTRF").Object
+            .Clear
+            Select Case Dato
+                Case "NA"
+                    .AddItem "NA"
+                Case "Pilotos X6","Pilotos X12"
+                    .additem "NA"
+                    .AddItem "PM"
+                    .AddItem "PMX2"
+            End Select
+        End With
+    end sub
 Public Sub Worksheet_Activate()
-    Extraer_datos
+    Extraer_datos 
+    Cerrar_Todos_Menus
     '=============== ACCESORIOS METALMECANICOS
         With  Me.OleObjects("ElementoACC").Object
             .Clear
@@ -409,7 +485,39 @@ Public Sub Worksheet_Activate()
             .additem "AGC150"
             .additem "RELE_GE850"
         End With
-    
+    '=============BARRAJE
+        With Me.OleObjects("OrientacionBRR").Object
+            .Clear
+            .additem "Horizontal Bus Bar"
+            .additem "Vertical Bus Bar"
+        End With
+    '============TRANSFERENCIA
+        With Me.OleObjects("EquipoTRF").Object
+            .Clear
+            .additem "ATS480"
+            .additem "NSX630"
+        End With
+    '=============COTAS
+        With Me.OleObjects("Cotas").Object
+            .Clear
+            .AddItem "Altura: 2200"
+            .AddItem "Altura: 2300"
+            .AddItem "Ancho: 700"
+            .AddItem "Ancho: 900"
+            .AddItem "Ancho: 1100"
+            .AddItem "Ancho: 1200"
+            .AddItem "Ancho: 1300"
+            .AddItem "Profundidad: 600"
+            .AddItem "Profundidad: 1000"
+            .AddItem "Profundidad: 1200"
+        End With
+    '============== COLORES 
+        With Me.OLEObjects("ColorConf").Object
+            .Clear
+            .AddItem ""
+            .AddItem "RAL 7032" ' estandar
+            .AddItem "RAL 9003" ' segundario
+        End With
 end sub 
 '--- Llena un ComboBox ActiveX a partir de una cadena separada por comas
 Private Sub LlenarCombo(cbo As Object, ByVal datos As String)
@@ -618,7 +726,6 @@ public sub Buscar_Control()
     dato2 = Me.OleObjects("PilotosCTR").Object.Value
     dato3 = Me.OleObjects("UnidadesCTR").Object.Value
     dato4 = Me.OleObjects("AdicionalCTR").Object.Value
-
     select case dato2
         case "NA"
             dato2 = "NA"
@@ -639,3 +746,170 @@ public sub Buscar_Control()
     'MSgbox "ResultadoCTR: " & ResultadoCTR 
     MoverBloque ResultadoCTR,"Control", wsActual, celda
 End sub
+Public sub Buscar_Barraje()
+    '========================
+        celda = "NR126"
+        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
+        Set wsActual = thisworkbook.Sheets("E-Concept")
+    '========================
+    dim dato1 as string, dato2 as string
+    dato1 = Me.OleObjects("OrientacionBRR").Object.Value
+    dato2 = Me.OleObjects("AmperajeBRR").Object.Value
+
+    select case dato1
+        case "Horizontal Bus Bar"
+            dato1 = "HBB"
+        case "Vertical Bus Bar"
+            dato1 = "VBB"
+    end select
+    ResultadoBRR=  dato1 & "_" & dato2
+    'MSgbox "ResultadoBRR: " & ResultadoBRR 
+    MoverBloque ResultadoBRR,"Barraje", wsActual, celda
+end sub
+Public sub Buscar_Transferencia()
+    '========================
+        celda = "NR126"
+        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
+        Set wsActual = thisworkbook.Sheets("E-Concept")
+    '========================
+    dim dato1 as string, dato2 as string,dato3 as string,dato4 as string,dato5 as string,dato6 as string
+    dato1 = Me.OleObjects("EquipoTRF").Object.Value
+    dato2 = Me.OleObjects("MandoTRF").Object.Value
+    dato3 = Me.OleObjects("OrientacionTRF").Object.Value
+    select case dato3
+        case "Horizontal"
+            dato3 = "H"
+        case "Vertical"
+            dato3 = "V"
+    end select
+    dato4 = Me.OleObjects("PilotosTRF").Object.Value
+    select case dato4
+        case "NA"
+            dato4 = "NA"
+        case "Pilotos X6"
+            dato4 = "P6"
+        case "Pilotos X12"
+            dato4 = "P12"
+    end select
+    dato5 = Me.OleObjects("AdicionalTRF").Object.Value
+    dato6 = Me.OleObjects("UnidadesTRF").Object.Value
+    ResultadoTRF= "ATSD_700X" &  dato1 & dato2 & dato3 & "X" & dato4 & "X" & dato5 & dato6
+    'MSgbox "ResultadoTRF: " & ResultadoTRF 
+    MoverBloque ResultadoTRF,"Transferencias", wsActual, celda
+end sub
+Public  sub Buscar_Cotas()
+    '========================
+        celda = "NT82"
+        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
+        Set wsActual = thisworkbook.Sheets("E-Concept")
+    '========================
+    dim dato1 as string
+    dato1 = Me.OleObjects("Cotas").Object.Value
+    select case dato1
+        case "Altura: 2200"
+            dato1 = "CA_2200"
+        case "Altura: 2300"
+            dato1 = "CA_2300"
+        case "Ancho: 700"
+            dato1 = "CA_700"
+        case "Ancho: 900"
+            dato1 = "CA_900"
+        case "Ancho: 1100"
+            dato1 = "CA_1100"
+        case "Ancho: 1200"
+            dato1 = "CA_1200"
+        case "Ancho: 1300"
+            dato1 = "CA_1300"
+        case "Profundidad: 600"
+            dato1 = "CP_600"
+        case "Profundidad: 1000"
+            dato1 = "CP_1000"
+        Case "Profundidad: 1200"
+            dato1 = "CP_1200"
+    end select
+    ResultadoCOT= dato1
+    'MSgbox "ResultadoCOT: " & ResultadoCOT
+    MoverBloque ResultadoCOT,"Cotas", wsActual, celda
+end sub
+Public Sub Cambiodecolor() 'Vista frontal
+    Dim ws As Worksheet
+    Dim celda As Range
+    Dim valorColor As String
+    Dim colorDestino As Long
+    
+    ' Obtener el valor del color desde la portada
+    valorColor = Me.OLEObjects("ColorConf").Object.Value
+    Set ws = ThisWorkbook.Sheets("E-Concept")
+    ' Definir color destino según el valor
+    Select Case valorColor
+        Case "RAL 7035": colorDestino = RGB(197, 199, 196)
+        Case "RAL 7032": colorDestino = RGB(181, 176, 161)
+        Case "RAL 9003": colorDestino = RGB(236, 236, 231)
+        Case "RAL 9004": colorDestino = RGB(43, 43, 44)
+        Case "Naranja" : colorDestino= RGB(201,133,12)
+        Case "Amarillo": colorDestino =RGB(235,198,21)
+    End Select
+    
+    ' Recorrer el rango y cambiar solo los colores específicos
+    For Each celda In ws.Range("BZ57:MY155")
+        Select Case valorColor
+            Case "RAL 7035"
+                If celda.Interior.Color = RGB(181, 176, 161) Or _
+                   celda.Interior.Color = RGB(43, 43, 44) Or _
+                   celda.Interior.Color = RGB(201, 133, 12) Or _
+                   celda.Interior.Color = RGB(235, 198, 21) Or _
+                   celda.Interior.Color = RGB(181, 184, 177) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Or _
+                   celda.Interior.Color = RGB(236, 236, 231) Then
+                    celda.Interior.Color = RGB(197, 199, 196)
+                End If
+            Case "RAL 7032"
+                If celda.Interior.Color = RGB(197, 199, 196) Or _
+                   celda.Interior.Color = RGB(43, 43, 44) Or _
+                   celda.Interior.Color = RGB(201, 133, 12) Or _
+                   celda.Interior.Color = RGB(235, 198, 21) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Or _
+                   celda.Interior.Color = RGB(236, 236, 231) Then
+                    celda.Interior.Color = RGB(181, 176, 161)
+                End If
+            Case "RAL 9003"
+                If celda.Interior.Color = RGB(197, 199, 196) Or _
+                   celda.Interior.Color = RGB(181, 176, 161) Or _
+                   celda.Interior.Color = RGB(43, 43, 44) Or _
+                   celda.Interior.Color = RGB(201, 133, 12) Or _
+                   celda.Interior.Color = RGB(235, 198, 21) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Then
+                    celda.Interior.Color = RGB(236, 236, 231)
+                End If
+            Case "RAL 9004"
+                If celda.Interior.Color = RGB(197, 199, 196) Or _
+                   celda.Interior.Color = RGB(181, 176, 161) Or _
+                   celda.Interior.Color = RGB(201, 133, 12) Or _
+                   celda.Interior.Color = RGB(235, 198, 21) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Or _
+                   celda.Interior.Color = RGB(236, 236, 231) Then
+                    celda.Interior.Color = RGB(43, 43, 44)
+                End If
+            Case "Naranja"
+                If celda.Interior.Color = RGB(197, 199, 196) Or _
+                   celda.Interior.Color = RGB(181, 176, 161) Or _
+                   celda.Interior.Color = RGB(43, 43, 44) Or _
+                   celda.Interior.Color = RGB(235, 198, 21) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Or _
+                   celda.Interior.Color = RGB(236, 236, 231) Then
+                    celda.Interior.Color = RGB(201, 133, 12)
+                End If
+            Case "Amarillo"
+                If celda.Interior.Color = RGB(197, 199, 196) Or _
+                   celda.Interior.Color = RGB(181, 176, 161) Or _
+                   celda.Interior.Color = RGB(43, 43, 44) Or _
+                   celda.Interior.Color = RGB(201, 133, 12) Or _
+                   celda.Interior.Color = RGB(244, 244, 244) Or _
+                   celda.Interior.Color = RGB(236, 236, 231) Then
+                    celda.Interior.Color = RGB(235, 198, 21)
+                End If
+        End Select
+    Next celda
+    
+    MSGBox "Proceso Finalizado con Exito", vbInformation, "Cambio de Color"
+End Sub

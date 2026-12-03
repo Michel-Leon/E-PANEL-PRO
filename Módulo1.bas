@@ -7,6 +7,10 @@ Public ResultadoACC As String
 Public ResultadoUF As String
 Public ResultadoLSS As String
 public ResultadoRNE As String
+Public ResultadoARR As String
+public ResultadoCTR As String
+Public ResultadoBRR As String
+public ResultadoTRF As String
 
 '============== Mover Bloque ===================
 Public Sub MoverBloque(ByVal ref As String, ByVal BD As String, _

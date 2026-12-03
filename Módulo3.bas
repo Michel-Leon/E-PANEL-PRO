@@ -165,6 +165,6 @@ Public sub Limpiar_zona()
 End sub
 Public sub Limpiar_zona_2()
     '========================
-        thisWorkbook.Sheets("E-Concept").Range("NQ85:QI190").Clear
+        thisWorkbook.Sheets("E-Concept").Range("NQ75:QI190").Clear
     '========================
 End sub
