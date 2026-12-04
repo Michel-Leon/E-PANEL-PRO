@@ -157,14 +157,63 @@ Public Sub Cerrar_Todos_Menus()
     Next i
     On Error GoTo 0
 End Sub
-
+'=============================================
 Public sub Limpiar_zona()
     '========================
-        thisWorkbook.Sheets("E-Concept").Range("BY50:NE157").Clear
+        thisWorkbook.Sheets("vista_FM").Range("BW49:EY147").Clear
     '========================
 End sub
 Public sub Limpiar_zona_2()
     '========================
-        thisWorkbook.Sheets("E-Concept").Range("NQ75:QI190").Clear
+        thisWorkbook.Sheets("vista_FM").Range("JV70:ML191").Clear
     '========================
 End sub
+'===============================================
+Public Sub Limpiar_zona_SIF()
+    Dim ws As Worksheet
+    Dim opcion As String
+
+    Set ws = ThisWorkbook.Sheets("vista_S_IN")
+
+    opcion = InputBox("¿Qué zona deseas limpiar?" & vbCrLf & vbCrLf & _
+                      "1 = Vista SUPERIOR" & vbCrLf & _
+                      "2 = Vista INFERIOR" & vbCrLf & _
+                      "3 = AMBAS", _
+                      "Limpiar zona")
+
+    'Si el usuario cancela o deja vacío
+    If Trim(opcion) = "" Then Exit Sub
+
+    Select Case UCase(Trim(opcion))
+        Case "1", "SUPERIOR", "S"
+            If MsgBox("¿Seguro que deseas limpiar la VISTA SUPERIOR?", _
+                      vbYesNo + vbQuestion, "Confirmar") = vbYes Then
+                ws.Range("BX51:FF123").Clear
+                MsgBox "Vista SUPERIOR limpiada.", vbInformation
+            End If
+
+        Case "2", "INFERIOR", "I"
+            If MsgBox("¿Seguro que deseas limpiar la VISTA INFERIOR?", _
+                      vbYesNo + vbQuestion, "Confirmar") = vbYes Then
+                ws.Range("FV52:IX123").Clear
+                MsgBox "Vista INFERIOR limpiada.", vbInformation
+            End If
+
+        Case "3", "AMBAS", "A"
+            If MsgBox("¿Seguro que deseas limpiar AMBAS vistas?", _
+                      vbYesNo + vbExclamation, "Confirmar") = vbYes Then
+                ws.Range("BX51:FF123").Clear
+                ws.Range("FV52:IX123").Clear
+                MsgBox "Ambas vistas limpiadas.", vbInformation
+            End If
+
+        Case Else
+            MsgBox "Opción no válida. Escribe 1, 2 o 3.", vbExclamation
+    End Select
+End Sub
+Public sub Limpiar_zonaSI_2()
+    '========================
+        thisWorkbook.Sheets("vista_S_IN").Range("JV70:ML191").Clear
+    '========================
+End sub
+'===============================================

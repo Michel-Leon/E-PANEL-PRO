@@ -545,9 +545,9 @@ Public sub Extraer_datos()
 End Sub
 Public sub Buscar_Envolventes()
     '========================
-        celda = "NS87"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisWorkbook.Sheets("E-Concept")
+        celda = "JX97"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisWorkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string
     dato1 = Me.OleObjects("AlturaENV").Object.Value
@@ -558,9 +558,9 @@ Public sub Buscar_Envolventes()
 End sub
 Public sub Buscar_Accesorios()
     '========================
-        celda = "NS87"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JX97"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string
     dato1 = Me.OleObjects("ElementoACC").Object.Value
@@ -583,9 +583,9 @@ Public sub Buscar_Accesorios()
 End sub
 Public sub Buscar_Unidades()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string, dato3 as string, dato4 as string, dato5 as string, dato6 as string, dato7 as string
     dato1 = Me.OleObjects("Breaker").Object.Value
@@ -644,9 +644,9 @@ Public sub Buscar_Unidades()
 End sub
 Public sub Buscar_UnidadesLisas()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string
     dato1 = Me.OleObjects("AnchoLSS").Object.Value
@@ -657,9 +657,9 @@ Public sub Buscar_UnidadesLisas()
 End sub
 public sub Buscar_Reservas()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string,dato3 as string
     dato1 = Me.OleObjects("TipoRNE").Object.Value
@@ -677,9 +677,9 @@ public sub Buscar_Reservas()
 End sub
 Public sub Buscar_Arranque()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string,dato3 as string,dato4 as string,dato5 as string,dato6 as string,dato7 as string,dato8 as string
     dato1 = Me.OleObjects("AnchoARR").Object.Value
@@ -717,9 +717,9 @@ Public sub Buscar_Arranque()
 End sub
 public sub Buscar_Control()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string,dato3 as string,dato4 as string
     dato1 = Me.OleObjects("EquipoCTR").Object.Value
@@ -748,9 +748,9 @@ public sub Buscar_Control()
 End sub
 Public sub Buscar_Barraje()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string
     dato1 = Me.OleObjects("OrientacionBRR").Object.Value
@@ -768,9 +768,9 @@ Public sub Buscar_Barraje()
 end sub
 Public sub Buscar_Transferencia()
     '========================
-        celda = "NR126"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW116"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string, dato2 as string,dato3 as string,dato4 as string,dato5 as string,dato6 as string
     dato1 = Me.OleObjects("EquipoTRF").Object.Value
@@ -799,9 +799,9 @@ Public sub Buscar_Transferencia()
 end sub
 Public  sub Buscar_Cotas()
     '========================
-        celda = "NT82"
-        thisWorkbook.Sheets("E-Concept").Range("NP82:QJ182").Clear
-        Set wsActual = thisworkbook.Sheets("E-Concept")
+        celda = "JW82"
+        thisWorkbook.Sheets("vista_FM").Range("JX82:MK191").Clear
+        Set wsActual = thisworkbook.Sheets("vista_FM")
     '========================
     dim dato1 as string
     dato1 = Me.OleObjects("Cotas").Object.Value
@@ -839,7 +839,7 @@ Public Sub Cambiodecolor() 'Vista frontal
     
     ' Obtener el valor del color desde la portada
     valorColor = Me.OLEObjects("ColorConf").Object.Value
-    Set ws = ThisWorkbook.Sheets("E-Concept")
+    Set ws = ThisWorkbook.Sheets("vista_FM")
     ' Definir color destino según el valor
     Select Case valorColor
         Case "RAL 7035": colorDestino = RGB(197, 199, 196)
