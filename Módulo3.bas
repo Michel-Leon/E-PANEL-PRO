@@ -15,7 +15,7 @@ Option Explicit   ' Obliga a declarar todas las variables (evita errores por nom
 ' Para agregar un menu nuevo, solo hay que anadir su nombre aqui
 ' y crear su macro "Abrir_Menu_..." mas abajo.
 ' ---------------------------------------------------------------------
-Private Const MENUS As String = "Menu Envolventes|Menu Accesorios MTM|Menu Unidades Funcionales|Menu Unidades Lisas|Menu Reserva No equipada|Menu Arranque Motor|Unidades de Control|Menu Barraje|Menu Tranferencia|Menu Cotas|Menu Color"
+Private Const MENUS As String = "Menu Envolventes|Menu Accesorios MTM|Menu Unidades Funcionales|Menu Unidades Lisas|Menu Reserva No equipada|Menu Arranque Motor|Unidades de Control|Menu Barraje|Menu Tranferencia|Menu Cotas|Menu Color|Menu Acometida"
 
 ' ---------------------------------------------------------------------
 ' Alternar_Menu
@@ -137,7 +137,10 @@ End Sub
 Public Sub Abrir_Menu_Color()
     Alternar_Menu "Menu Color"
 End Sub
-
+' Boton "Acometida" -> abre/cierra "Menu Acometida"
+Public Sub Abrir_Menu_Acometida()
+    Alternar_Menu "Menu Acometida"
+End Sub
 ' ---------------------------------------------------------------------
 ' Cerrar_Todos_Menus
 ' Oculta todos los menus de la lista MENUS. Util para un boton

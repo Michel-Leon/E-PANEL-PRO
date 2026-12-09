@@ -173,7 +173,7 @@ End Sub
 
 Public Sub Buscar_Cotas()
     '========================
-        celda = "NT82"
+        celda = "JW82"
         ThisWorkbook.Sheets("vista_S_IN").Range("NP82:QJ182").Clear
         Set wsActual = ThisWorkbook.Sheets("vista_S_IN")
     '========================
@@ -195,11 +195,11 @@ Public Sub Buscar_Cotas()
         Case "Ancho: 1300"
             dato1 = "CA_1300"
         Case "Profundidad: 600"
-            dato1 = "CP_600"
+            dato1 = "CSP_600"
         Case "Profundidad: 1000"
-            dato1 = "CP_1000"
+            dato1 = "CSP_1000"
         Case "Profundidad: 1200"
-            dato1 = "CP_1200"
+            dato1 = "CSP_1200"
     End Select
     ResultadoCOT = dato1
     'MSgbox "ResultadoCOT: " & ResultadoCOT
