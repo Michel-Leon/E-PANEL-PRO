@@ -220,3 +220,47 @@ Public sub Limpiar_zonaSI_2()
     '========================
 End sub
 '===============================================
+Public Sub Limpiar_zona_LP()
+    Dim ws As Worksheet
+    Dim opcion As String
+
+    Set ws = ThisWorkbook.Sheets("vista_L_PST")
+
+    opcion = InputBox("¿Qué zona deseas limpiar?" & vbCrLf & vbCrLf & _
+                      "1 = Vista Posterior" & vbCrLf & _
+                      "2 = Vista Lateral" & vbCrLf & _
+                      "3 = AMBAS", _
+                      "Limpiar zona")
+
+    'Si el usuario cancela o deja vacío
+    If Trim(opcion) = "" Then Exit Sub
+
+    Select Case UCase(Trim(opcion))
+        Case "1", "POSTERIOR", "S"
+            If MsgBox("¿Seguro que deseas limpiar la VISTA POSTERIOR?", _
+                      vbYesNo + vbQuestion, "Confirmar") = vbYes Then
+                ws.Range("BX48:FA147").Clear
+                MsgBox "Vista POSTERIOR limpiada.", vbInformation
+            End If
+        Case "2", "LATERAL", "I"
+            If MsgBox("¿Seguro que deseas limpiar la VISTA LATERAL?", _
+                      vbYesNo + vbQuestion, "Confirmar") = vbYes Then
+                ws.Range("GL51:IX147").Clear
+                MsgBox "Vista LATERAL limpiada.", vbInformation
+            End If
+        Case "3", "AMBAS", "A"
+            If MsgBox("¿Seguro que deseas limpiar AMBAS vistas?", _
+                      vbYesNo + vbExclamation, "Confirmar") = vbYes Then
+                ws.Range("BX51:FD147").Clear
+                ws.Range("GL51:IX147").Clear
+                MsgBox "Ambas vistas limpiadas.", vbInformation
+            End If
+        Case Else
+            MsgBox "Opción no válida. Escribe 1, 2 o 3.", vbExclamation
+    End Select
+End Sub
+Public sub Limpiar_zonaLP_2()
+    '========================
+        thisWorkbook.Sheets("vista_L_PST").Range("JV70:ML191").Clear
+    '========================
+End sub

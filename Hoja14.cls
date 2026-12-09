@@ -88,6 +88,13 @@ Public Sub Worksheet_Activate()
             .AddItem "Profundidad: 1000"
             .AddItem "Profundidad: 1200"
         End With
+    '=============ACOMETIDA
+        With Me.OLEObjects("TipoAcometida").Object
+            .Clear
+            .additem "200"
+            .additem "700"
+        end with
+
     '============== COLORES
         With Me.OLEObjects("ColorConf").Object
             .Clear
@@ -170,7 +177,6 @@ Public Sub Buscar_Accesorios()
     'MSgbox "ResultadoACC: " & ResultadoACC
     MoverBloque ResultadoACC, "Accesorios MTM", wsActual, celda
 End Sub
-
 Public Sub Buscar_Cotas()
     '========================
         celda = "JW82"
@@ -205,6 +211,18 @@ Public Sub Buscar_Cotas()
     'MSgbox "ResultadoCOT: " & ResultadoCOT
     MoverBloque ResultadoCOT, "Cotas", wsActual, celda
 End Sub
+Public sub Buscar_acometidas()
+    '========================
+        celda = "JW82"
+        ThisWorkbook.Sheets("vista_S_IN").Range("NP82:QJ182").Clear
+        Set wsActual = ThisWorkbook.Sheets("vista_S_IN")
+    '========================
+    Dim dato1 As String
+    dato1 = Me.OLEObjects("TipoAcometida").Object.Value
+    ResultadoENV = "AcometidaX" & dato1
+    'MSgbox "ResultadoCOT: " & ResultadoCOT
+    MoverBloque ResultadoENV, "Superior_Inferior", wsActual, celda
+End sub
 Public Sub Cambiodecolor() 'Vista frontal
     Dim ws As Worksheet
     Dim celda As Range
@@ -225,7 +243,7 @@ Public Sub Cambiodecolor() 'Vista frontal
     End Select
     
     ' Recorrer el rango y cambiar solo los colores espec�ficos
-    For Each celda In ws.Range("BZ57:MY155")
+    For Each celda In ws.Range("BW57:MY155")
         Select Case valorColor
             Case "RAL 7035"
                 If celda.Interior.Color = RGB(181, 176, 161) Or _
