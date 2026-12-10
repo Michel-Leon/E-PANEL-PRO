@@ -231,10 +231,8 @@ Public Sub Limpiar_zona_LP()
                       "2 = Vista Lateral" & vbCrLf & _
                       "3 = AMBAS", _
                       "Limpiar zona")
-
     'Si el usuario cancela o deja vacío
     If Trim(opcion) = "" Then Exit Sub
-
     Select Case UCase(Trim(opcion))
         Case "1", "POSTERIOR", "S"
             If MsgBox("¿Seguro que deseas limpiar la VISTA POSTERIOR?", _
