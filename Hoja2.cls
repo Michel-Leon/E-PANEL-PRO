@@ -1,4 +1,54 @@
+'######################################################################
+'#  HOJA 2 - CONFIGURADOR DE PIEZAS DEL TABLERO (E-PANEL)
+'#
+'#  QUE HACE ESTA HOJA
+'#  En esta hoja el usuario arma un tablero electrico eligiendo opciones
+'#  en listas desplegables (combos). Cuando elige algo en una lista, las
+'#  listas siguientes se llenan SOLO con las opciones que tienen sentido
+'#  (ejemplo: si elige un interruptor NSX630, solo aparecen corrientes de
+'#  400A o 630A). Al final, un boton arma un CODIGO con lo elegido y
+'#  copia el dibujo que corresponde a ese codigo en la hoja DISENO.
+'#
+'#  EL ARCHIVO ESTA ORGANIZADO EN 3 PARTES
+'#   1) LISTAS QUE DEPENDEN UNA DE OTRA (eventos "_Change"):
+'#      se ejecutan solas cada vez que el usuario cambia una lista.
+'#   2) Worksheet_Activate: se ejecuta solo al entrar a esta hoja y
+'#      carga las primeras listas de cada menu.
+'#   3) BOTONES (Envolventes, UnidadesFuncionales, DPS, ...): arman el
+'#      codigo del dibujo y lo copian a la hoja DISENO.
+'#
+'#  PALABRAS QUE SE REPITEN
+'#   - Combo / lista desplegable: control de Excel (ActiveX) donde se
+'#     elige una opcion. Ej: TipoUF, FrameUF, MedidaUF.
+'#   - Me.OLEObjects("Nombre").Object: forma de "agarrar" un combo de
+'#     esta hoja por su nombre para leerlo o llenarlo.
+'#   - .Clear = vacia la lista.   .AddItem "x" = agrega la opcion x.
+'#   - .Value = lo que el usuario tiene elegido en la lista.
+'#   - "If .ListCount = 1 Then .ListIndex = 0": si la lista quedo con una
+'#     sola opcion, la deja elegida automaticamente.
+'#   - UF = Unidad Funcional (cajon/modulo del tablero donde va un equipo).
+'#   - Frame = modelo / tamano del interruptor (EZC100, NSX250, GoPact400...).
+'#   - Tipos de UF: SFI = Frontal Interno, SFC = Frontal Compacto,
+'#     SIA = Integral Abatible, SFA = Fijo Atornillado, SIC = Placa de Control.
+'#   - Medida / Ancho: ancho del modulo en milimetros (400, 720, 1120).
+'#   - "u" (1u, 5u, 12u...): unidades de altura del modulo.
+'#   - IP: grado de proteccion del tablero (se lee de la celda A4).
+'#   - MenuUnidades: guarda que linea de producto eligio el usuario en el
+'#     menu de inicio (lo define Modulo3):
+'#        "Opcion0" = linea TB  (equipos pequenos)
+'#        "Opcion1" = linea TC  (equipos medianos)
+'#        "Opcion2" = linea TM  (equipos grandes, hasta 4000A)
+'#     Segun esta opcion se muestran mas o menos equipos en las listas.
+'######################################################################
+
 '========================== DISENO TREN =======================
+' Variables que guardan datos generales del tablero. Se leen de las
+' celdas A1, A2, A4 y A5 de esta hoja en la rutina Extraer_datos.
+'   Altura      -> alturas posibles del tablero (celda A1)
+'   Ancho       -> anchos posibles del tablero (celda A2)
+'   IP          -> grado de proteccion (celda A4). Ej: "30"
+'   AnchoLISAS  -> anchos posibles de las unidades lisas (celda A5)
+'   Profundidad y Color estan declaradas pero hoy no se usan aqui.
 Public Altura as string
 Public Ancho as string, AnchoLISAS as string
 Public Profundidad as string
@@ -8,14 +58,24 @@ Public IP as string, Color as string
 '
 '      TipoUF --> FrameUF --+--> MedidaUF --> OrientacionUF
 '                           +--> CorrienteUF
-'
-'  La ORIENTACION depende de TipoUF + FrameUF + MEDIDA, por eso se
-'  llena en MedidaUF_Change y ya no dentro de FrameUF_Change.
-'
+'  La ORIENTACION depende de TipoUF + FrameUF + MEDIDA
 '  REGLA NUEVA: si MedidaUF = "400" -> OrientacionUF = "Vertical"
 '======================================================================
+    ' mbCargando es un "semaforo" (verdadero/falso).
+    ' Cuando el codigo llena una lista, Excel cree que el usuario la cambio
+    ' y dispara otra vez los eventos. Para evitar que se llamen unos a otros
+    ' sin control, antes de llenar se pone mbCargando = True y cada evento
+    ' revisa: "si estoy cargando, no hago nada" (If mbCargando Then Exit Sub).
     Private mbCargando As Boolean          'evita eventos en cascada
     '---------------------------------------------------------------- EVENTOS
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia el TIPO de unidad funcional (SFI, SFC, SIA, SFA).
+    ' 1. Vuelve a llenar la lista de Frames (interruptores) permitidos.
+    ' 2. Luego reconstruye Medida, Corriente, Orientacion, Funcionalidad
+    '    y Conexion, porque todas dependen del tipo.
+    ' Nota: si ocurre un error, salta a 'Fin' para apagar el semaforo y
+    ' no dejar la hoja bloqueada.
+    '----------------------------------------------------------------------
     Private Sub TipoUF_Change()
         If mbCargando Then Exit Sub
         On Error GoTo Fin
@@ -26,16 +86,28 @@ Public IP as string, Color as string
         RecargarDesdeFrame                 'reconstruye Medida, Corriente y Orientacion
     End Sub
 
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia el FRAME (modelo de interruptor).
+    ' Reconstruye Medida, Corriente y lo que sigue, y llena el tipo de Mando.
+    '----------------------------------------------------------------------
     Private Sub FrameUF_Change()
         If mbCargando Then Exit Sub
         RecargarDesdeFrame
         LlenarMando
     End Sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia la MEDIDA (400 / 720 / 1120 mm).
+    ' Reconstruye Orientacion, Funcionalidad y Conexion.
+    '----------------------------------------------------------------------
     Private Sub MedidaUF_Change()
         If mbCargando Then Exit Sub
         RecargarDesdeMedida
     End Sub
     '------------------------------------------------------------ ORQUESTADOR
+    '----------------------------------------------------------------------
+    ' Rutina de apoyo: llena Medida y Corriente segun el frame elegido y
+    ' despues sigue la cadena llamando a RecargarDesdeMedida.
+    '----------------------------------------------------------------------
     Private Sub RecargarDesdeFrame()
         On Error GoTo Fin
         mbCargando = True
@@ -45,6 +117,10 @@ Public IP as string, Color as string
         mbCargando = False
         RecargarDesdeMedida                'antes llamaba solo a LlenarOrientacion
     End Sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia la ORIENTACION (Horizontal, Vertical, ...).
+    ' Vuelve a llenar Funcionalidad (Carga / Totalizador) y Conexion.
+    '----------------------------------------------------------------------
     Private Sub OrientacionUF_Change()
             If mbCargando Then Exit Sub
             On Error GoTo Fin
@@ -54,10 +130,18 @@ Public IP as string, Color as string
             mbCargando = False
             LlenarConexion
     End Sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia la FUNCIONALIDAD (Carga / Totalizador).
+    ' Solo hay que volver a llenar la Conexion (Derecha / Izquierda / Superior).
+    '----------------------------------------------------------------------
     Private Sub FuncionalidadUF_Change()   'CORREGIDO: tu stub se llamaba solo "FuncionalidadUF"
         If mbCargando Then Exit Sub
         LlenarConexion
     End Sub
+    '----------------------------------------------------------------------
+    ' Rutina de apoyo: llena Orientacion y Funcionalidad y por ultimo Conexion.
+    ' Es el ultimo eslabon de la cadena de listas de la Unidad Funcional.
+    '----------------------------------------------------------------------
     Private Sub RecargarDesdeMedida()
             On Error GoTo Fin
             mbCargando = True
@@ -68,11 +152,20 @@ Public IP as string, Color as string
             LlenarConexion
     End Sub
     '--------------------------------------------------------------- UTILIDADES
+    '----------------------------------------------------------------------
+    ' AYUDA: devuelve el combo de esta hoja que tiene el nombre indicado.
+    ' Ej: Cbo("FrameUF") es la lista desplegable de Frames.
+    ' Sirve para escribir menos: Cbo("X") en vez de Me.OLEObjects("X").Object
+    '----------------------------------------------------------------------
     Private Function Cbo(ByVal sNombre As String) As Object
         Set Cbo = Me.OLEObjects(sNombre).Object
     End Function
 
     ' El "& """"" evita el error 94 (uso invalido de Null) con el combo vacio.
+    '----------------------------------------------------------------------
+    ' AYUDA: devuelve el texto elegido en un combo, sin espacios sobrantes.
+    ' Si el combo esta vacio devuelve "" (texto vacio) en vez de dar error.
+    '----------------------------------------------------------------------
     Private Function Txt(ByVal sNombre As String) As String
         Txt = Trim$(Cbo(sNombre).Value & "")
     End Function
@@ -81,10 +174,23 @@ Public IP as string, Color as string
     '   - Si es un nombre definido o celda -> deje esta version.
     '   - Si es una variable Public de un modulo -> use: MenuActivo = MenuUnidades
     '   - Si es otro combo ActiveX de la hoja  -> use: MenuActivo = Txt("MenuUnidades")
+    '----------------------------------------------------------------------
+    ' AYUDA (hoy no se usa): leeria la opcion de menu desde un nombre
+    ' definido del libro. El codigo actual usa directamente MenuUnidades.
+    '----------------------------------------------------------------------
     Private Function MenuActivo() As String
         MenuActivo = Trim$(ThisWorkbook.Names("MenuUnidades").RefersToRange.Value & "")
     End Function
     '---------------------------------------------------------------- FRAME
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE FRAMES (interruptores) de la Unidad Funcional.
+    ' Depende de dos cosas:
+    '   - El tipo de UF elegido (SFI/SFC, SIA o SFA).
+    '   - La linea de producto (MenuUnidades: Opcion0, Opcion1, Opcion2).
+    ' Las lineas mas grandes (Opcion2) ofrecen interruptores mas grandes
+    ' (NS800, NW, MTZ, MVS). Para agregar o quitar un interruptor de una
+    ' linea, basta con agregar o borrar la linea .AddItem correspondiente.
+    '----------------------------------------------------------------------
     Private Sub LlenarFrame()
         Dim sTipo As String
         sTipo = Txt("TipoUF")
@@ -193,6 +299,14 @@ Public IP as string, Color as string
         End With
     End Sub
     '------------------------------------------------------------ MEDIDA (mm)
+        '----------------------------------------------------------------------
+        ' LLENA LA LISTA DE MEDIDAS (ancho del modulo en mm).
+        '   SFI / SFC:  si el frame cabe en 400 mm -> 400 y 720
+        '               si es NS800_1250          -> solo 400
+        '               cualquier otro            -> solo 720
+        '   SIA / SFA:  interruptores grandes (NW, MTZ, MVS) -> 720 y 1120
+        '               el resto                            -> solo 720
+        '----------------------------------------------------------------------
         Private Sub LlenarMedida()
             Dim sTipo As String, sFrame As String
             sTipo = Txt("TipoUF")
@@ -224,6 +338,11 @@ Public IP as string, Color as string
             End With
         End Sub
     ' Unico lugar donde se define que frames caben en una UF de 400 mm.
+    '----------------------------------------------------------------------
+    ' Responde Verdadero si el frame cabe en un modulo de 400 mm.
+    ' Es el UNICO lugar donde se define esa lista: si un interruptor nuevo
+    ' cabe en 400 mm, se agrega aqui.
+    '----------------------------------------------------------------------
     Private Function Admite400(ByVal sFrame As String) As Boolean
         Select Case sFrame
             Case "MiniBreaker","MiniBreaker_ONKA", _
@@ -238,6 +357,11 @@ Public IP as string, Color as string
         End Select
     End Function
     '------------------------------------------------------------- CORRIENTE
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE CORRIENTES (amperios) segun el frame elegido.
+    ' Cada interruptor solo trabaja en ciertos rangos de corriente.
+    ' Ej: NSX630 -> 400A o 630A.   MiniBreaker -> 1-63A.
+    '----------------------------------------------------------------------
     Private Sub LlenarCorriente()
         Dim sFrame As String
         sFrame = Txt("FrameUF")
@@ -296,6 +420,16 @@ Public IP as string, Color as string
         End With
     End Sub
     '----------------------------------------------------------- ORIENTACION
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE ORIENTACIONES (como va montado el interruptor).
+    ' Opciones posibles: Horizontal, Vertical, V.Compacta (vertical compacta),
+    ' V.Extendida (vertical extendida) y H.Compuesta (horizontal compuesta).
+    '   REGLA 1: si la medida es 400 mm -> solo Vertical.
+    '   REGLA 2: si es 720 mm o mas -> depende del tipo de UF y del frame:
+    '            - SIA: segun el frame.
+    '            - SFA: siempre Horizontal.
+    '            - SFI / SFC: segun la tabla de frames de abajo.
+    '----------------------------------------------------------------------
     Private Sub LlenarOrientacion()
         Dim sTipo As String, sFrame As String, sMedida As String
 
@@ -395,6 +529,12 @@ Public IP as string, Color as string
     ' (era tu "OPeracion_Mando"; va Private, no Public, y sin evento propio
     '  porque nada depende de MandoUF)
 
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE MANDO (como se acciona el interruptor).
+    '   - Interruptores grandes (NW, MTZ, MVS)  -> Motorizado
+    '   - SFI / SFC                             -> Toggle (palanca)
+    '   - SIA / SFA                             -> Prolongado (manija extendida)
+    '----------------------------------------------------------------------
     Private Sub LlenarMando()
         Dim sTipo As String, sFrame As String
         sTipo = Txt("TipoUF")
@@ -419,6 +559,10 @@ Public IP as string, Color as string
         End With
     End Sub
 
+    '----------------------------------------------------------------------
+    ' Responde Verdadero si el frame es de los grandes que van motorizados
+    ' (NW, MTZ y MVS, en version fija o extraible).
+    '----------------------------------------------------------------------
     Private Function EsMotorizado(ByVal sFrame As String) As Boolean
         Select Case sFrame
             Case "NWFIJO", "NWEXTRAIBLE", "MTZFIJO", "MTZEXTRAIBLE", _
@@ -433,6 +577,18 @@ Public IP as string, Color as string
     ' H.Compuesta -> solo Totalizador
     ' Horizontal  -> Carga y Totalizador
     ' Verticales  -> segun la medida (400 mm no admite Totalizador)
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE FUNCIONALIDAD: Carga o Totalizador.
+    '   Carga       = el interruptor alimenta un circuito/salida.
+    '   Totalizador = el interruptor principal que protege todo el tablero.
+    ' Reglas:
+    '   - H.Compuesta              -> solo Totalizador
+    '   - Horizontal en SFA        -> solo Carga
+    '   - Horizontal en SIA        -> solo Totalizador
+    '   - Horizontal en SFI / SFC  -> Carga y Totalizador
+    '   - Verticales en 400 mm     -> solo Carga
+    '   - Verticales en 720 mm     -> Carga y Totalizador
+    '----------------------------------------------------------------------
     Private Sub LlenarFuncionalidad()
         Dim sMedida As String, sOrient As String
         sMedida = Txt("MedidaUF")
@@ -476,6 +632,16 @@ Public IP as string, Color as string
     ' Verticales   -> Superior
     ' H.Compuesta  -> solo Derecha
     ' Horizontal   -> Carga: Derecha e Izquierda / Totalizador: solo Derecha
+    '----------------------------------------------------------------------
+    ' LLENA LA LISTA DE CONEXION (por donde entran los cables/barras).
+    '   - Vertical, V.Extendida, V.Compacta -> Superior
+    '   - H.Compuesta                       -> Derecha
+    '   - Horizontal + Carga                -> Derecha e Izquierda
+    '                                          (en SFA solo Derecha)
+    '   - Horizontal + Totalizador          -> Izquierda
+    ' OJO: el comentario original de arriba dice 'Totalizador: solo Derecha',
+    ' pero el codigo agrega 'Izquierda'. Vale la pena confirmar cual es correcto.
+    '----------------------------------------------------------------------
     Private Sub LlenarConexion()
         Dim sOrient As String, sFunc As String
 
@@ -513,6 +679,12 @@ Public IP as string, Color as string
         End With
     End Sub
 'UNIDADES FUNCIONALES LISAS
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario cambia el tipo de UNIDAD LISA (modulo sin equipo,
+    ' solo tapa). Llena la lista de alturas disponibles (en unidades "u"):
+    '   SFI / SFC -> 1u a 12u     SIA -> 5u a 12u
+    '   SFA       -> 2u a 12u     SIC -> 5u a 11u
+    '----------------------------------------------------------------------
     Private sub TipoLSS_Change()
         dim dato As String
         dato = Me.OleObjects("TipoLSS").Object.Value
@@ -565,6 +737,12 @@ Public IP as string, Color as string
         end with
     end sub 
 'CONTACTORES
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el equipo de CONTACTORES.
+    ' Llena dos listas:
+    '   VistaCT  -> con o sin frente muerto (tapa que cubre partes con tension)
+    '   TamanoCT -> talla del contactor (Talla 1-2, Talla 3) o 4u para A-Unit
+    '----------------------------------------------------------------------
     Private sub EquipoCT_Change()
         dim dato as string
         dato = Me.OleObjects("EquipoCT").Object.Value
@@ -590,6 +768,14 @@ Public IP as string, Color as string
         End With
     end sub
 'DPS
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el FABRICANTE del DPS
+    ' (DPS = Dispositivo de Proteccion contra Sobretensiones).
+    ' Llena dos listas:
+    '   EquipoDPS -> interruptor que acompana al DPS. Depende del fabricante
+    '                y, si no es HWA ni Ciprotec, tambien del tipo de unidad.
+    '   AnchoDPS  -> HWA solo en 720 mm; los demas en 400 o 720 mm.
+    '----------------------------------------------------------------------
     Private sub FabriUNDPS_Change() 
         Dim dato As String, dato2 As String
         dato = Me.OleObjects("FabriUNDPS").Object.Value
@@ -632,6 +818,10 @@ Public IP as string, Color as string
             End Select
         End With 
     End Sub  
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el tipo de unidad del DPS.
+    ' Llena el Mando: SFI/SFC -> Toggle,  SIA -> Prolongado.
+    '----------------------------------------------------------------------
     Private sub TipoUNDPS_Change()  
         Dim dato As String
         dato = Me.OleObjects("TipoUNDPS").Object.Value
@@ -646,6 +836,12 @@ Public IP as string, Color as string
         End With
     End Sub
 'Accesorios de control  
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige un ACCESORIO DE CONTROL (clavija, piloto,
+    ' selector, pulsador...). Llena la lista de vistas del dibujo:
+    '   - Clavijas -> Frontal, Derecha/Izquierda, Abierta/Cerrada
+    '   - El resto -> NA (no aplica, solo hay una vista)
+    '----------------------------------------------------------------------
     Private sub ElementoCTR_Change()
         Dim dato As String
         dato = Me.OleObjects("ElementoCTR").Object.Value
@@ -664,6 +860,13 @@ Public IP as string, Color as string
         End With
     End Sub
 'Servicios Auxiliares
+    '----------------------------------------------------------------------
+    ' Activa o desactiva las listas de Ancho y Unidades de SERVICIOS
+    ' AUXILIARES segun el tipo de montaje:
+    '   A-Unit   -> se desactivan (no se necesitan).
+    '   Cubiculo -> se activan para que el usuario elija.
+    ' Nota: aunque termina en _Change no es un evento; la llama MontajeSV_Change.
+    '----------------------------------------------------------------------
     Public sub  Habilitar_combos_Change()
         Dim dato As String
         dato = Me.OleObjects("MontajeSV").Object.Value  
@@ -676,6 +879,13 @@ Public IP as string, Color as string
                 Me.OleObjects("UnidadesSV").Object.Enabled = True
         end select
     End sub  
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el MONTAJE de servicios auxiliares.
+    ' 1. Activa/desactiva Ancho y Unidades (Habilitar_combos_Change).
+    ' 2. Llena la lista de equipos que se pueden montar:
+    '    A-Unit   -> Iluminacion, Cambio de tension, Switch, ATS, etc.
+    '    Cubiculo -> BusBar, Transformador.
+    '----------------------------------------------------------------------
     Private sub MontajeSV_Change()
         Habilitar_combos_Change
         Dim dato As String
@@ -704,6 +914,10 @@ Public IP as string, Color as string
             end select
         end with    
     End sub 
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el EQUIPO de servicios auxiliares.
+    ' Llena Unidades (alto en "u") y Ancho (mm) segun el equipo.
+    '----------------------------------------------------------------------
     Private sub EquipoSV_Change()
         dim dato as string
         dato = Me.OleObjects("EquipoSV").Object.Value
@@ -736,6 +950,16 @@ Public IP as string, Color as string
         end with 
     end sub   
 'Placas de Control
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la VISTA de la PLACA DE CONTROL
+    ' (Frontal o Lateral). Llena la lista de equipos segun tamano + vista:
+    '   Lateral          -> siempre Liso
+    '   Frontal Pequena  -> PM (medidor)
+    '   Frontal Grande   -> ATS Premium / Estandar / Basica
+    '   Frontal Mediana  -> ATL600, DCRL5, Rapidus
+    ' Nota: depende tambien de TamanoPC, pero solo se recalcula al cambiar
+    ' la vista. Si el usuario cambia el tamano, debe volver a elegir la vista.
+    '----------------------------------------------------------------------
     Private sub VistaPC_Change()
         Dim dato1 As String, dato2 As String
         dato1 = Me.OleObjects("VistaPC").Object.Value
@@ -774,6 +998,14 @@ Public IP as string, Color as string
             end select
         end with
     End sub 
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el EQUIPO de la placa de control.
+    ' Llena la lista de Disponibilidad:
+    '   Liso / PM          -> NA
+    '   ATS                -> Externa
+    '   DCRL5              -> 5 Pasos
+    '   ATL600 / Rapidus   -> 6 a 14 Pasos (pasos del banco de condensadores)
+    '----------------------------------------------------------------------
     private sub  EquipoPC_Change() 
         Dim dato As String, dato2 As String
         dato = Me.OleObjects("EquipoPC").Object.Value 
@@ -804,6 +1036,13 @@ Public IP as string, Color as string
         end with
     end sub    
 'Compensacion
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la PRESENTACION de COMPENSACION
+    ' (compensacion = bancos de condensadores para mejorar el factor de
+    ' potencia). Llena la lista de equipos:
+    '   Cubiculo -> interruptor + contactor, o botellas (condensadores)
+    '   Columna  -> interruptores grandes (EZC630, CVS630, NSX630)
+    '----------------------------------------------------------------------
     Private sub PresentacionCOM_Change()
         dim dato as string
         dato = Me.OleObjects("PresentacionCOM").Object.Value
@@ -826,6 +1065,13 @@ Public IP as string, Color as string
                 end select
         end with
     end sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el EQUIPO de compensacion.
+    ' Llena la lista de Medidas (mm):
+    '   Botellas      -> 720 o 400
+    '   Contactores   -> 720
+    '   Columnas 630  -> 1800 o 2000 (altura de la columna)
+    '----------------------------------------------------------------------
     Private sub EquipoCOM_Change()
         Dim dato As String
         dato = Me.OleObjects("EquipoCOM").Object.Value
@@ -843,6 +1089,12 @@ Public IP as string, Color as string
             end select
         end with
     end sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la MEDIDA de compensacion.
+    ' Llena la lista de Unidades (alto en "u") segun medida + equipo.
+    '   Botellas grandes -> 12   medianas/contactores -> 10   pequenas -> 8
+    '   Columnas (1800/2000) -> 400
+    '----------------------------------------------------------------------
     private sub MedidaCOM_Change()   
         Dim dato As String, dato2 As String
         dato = Me.OleObjects("MedidaCOM").Object.Value
@@ -874,6 +1126,14 @@ Public IP as string, Color as string
         end with
     end sub  
 'BARRAJE
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la ORIENTACION del BARRAJE
+    ' (barraje = barras de cobre que reparten la energia en el tablero).
+    ' Llena la lista de Amperajes:
+    '   Horizontal Bus Bar       -> de 400A a 4000A
+    '   Horizontal Tierra Neutro -> NA
+    '   Vertical Bus Bar         -> 1250A (y 1600A en la linea Opcion2)
+    '----------------------------------------------------------------------
     Private sub OrientacionBRR_Change()
         Dim dato As String
         dato = Me.OleObjects("OrientacionBRR").Object.Value
@@ -900,6 +1160,12 @@ Public IP as string, Color as string
             end select
         end with
     end sub 
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el AMPERAJE del barraje.
+    ' Llena la lista de Medidas segun orientacion + amperaje.
+    ' En barraje vertical la medida es la ALTURA del tablero y depende
+    ' tambien de la linea de producto (MenuUnidades).
+    '----------------------------------------------------------------------
     Private sub AmperajeBRR_Change()
         Dim dato As String,dato2 As String
         dato = Me.OleObjects("OrientacionBRR").Object.Value
@@ -949,6 +1215,13 @@ Public IP as string, Color as string
         end with
     end sub
 'TRANFERENCIAS
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la ORIENTACION de la TRANSFERENCIA
+    ' (transferencia = equipo que cambia la alimentacion entre red y planta).
+    ' Llena la lista de equipos:
+    '   Vertical   -> interruptores individuales
+    '   Horizontal -> pares de interruptores (terminan en X2)
+    '----------------------------------------------------------------------
     Private sub OrientacionTRF_Change()
         DIM dato As String
         dato = Me.OleObjects("OrientacionTRF").Object.Value
@@ -973,6 +1246,11 @@ Public IP as string, Color as string
             end select
         end with
     end sub
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el EQUIPO de transferencia.
+    ' Llena la lista de Mando: Manual, Motorizado o ambos segun el equipo.
+    ' Ojo: el combo de mando se llama "MandoTFF" (con doble F).
+    '----------------------------------------------------------------------
     Private sub EquipoTRF_Change()
         Dim dato As String
         dato = Me.OleObjects("EquipoTRF").Object.Value
@@ -991,6 +1269,11 @@ Public IP as string, Color as string
             end select
         end with
     end sub
+   '----------------------------------------------------------------------
+   ' EVENTO: el usuario elige el MANDO de la transferencia.
+   ' Llena la Conexion segun la orientacion:
+   '   Vertical -> Superior      Horizontal -> NA
+   '----------------------------------------------------------------------
    Private sub MandoTFF_Change()
         Dim dato As String
         dato = Me.OleObjects("OrientacionTRF").Object.Value
@@ -1006,6 +1289,14 @@ Public IP as string, Color as string
     end sub
     
 'Accesorio MTM
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige un ACCESORIO MTM (techo, cancamo, hablador,
+    ' angulo, cubierta, ventilador, celosias, chapa...).
+    ' Llena la lista de medidas:
+    '   Techo / Hablador frontal -> 200, 400, 720
+    '   Techo lateral            -> 400, 600
+    '   Los demas                -> NA (tamano unico)
+    '----------------------------------------------------------------------
     Private sub TipoACC_Change()
         Dim dato As String
         dato = Me.OleObjects("TipoACC").Object.Value
@@ -1029,6 +1320,14 @@ Public IP as string, Color as string
         end with
     end sub      
 'ETIQUETAS
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la CLASE de ETIQUETA:
+    '   Etiqueta          -> avisos de seguridad, voltajes, mantenimiento...
+    '   Linea de Producto -> logos de las lineas (B_Rack, G_Flex, T_Power...)
+    '   Logo de clientes  -> logos de clientes
+    ' 1. Cambia el titulo del tercer dato (Clase_etiqueta).
+    ' 2. Llena la lista de tipos de etiqueta de esa clase.
+    '----------------------------------------------------------------------
     Private Sub ClaseETQ_Change()  
         Clase_etiqueta
         Dim dato As String
@@ -1140,6 +1439,12 @@ Public IP as string, Color as string
             end select
         End With
     End Sub  
+    '----------------------------------------------------------------------
+    ' Cambia el texto del titulo del tercer campo de etiquetas segun la clase:
+    '   Etiqueta          -> "Tamano:"  (y se activa la lista)
+    '   Linea de Producto -> "Color:"   (y se activa la lista)
+    '   Logo de clientes  -> "......"   (y se desactiva, no aplica)
+    '----------------------------------------------------------------------
     public sub Clase_etiqueta()
         dim dato as string
         dato = Me.OleObjects("ClaseETQ").Object.Value
@@ -1155,6 +1460,17 @@ Public IP as string, Color as string
                 Me.OleObjects("Dato3ETQ").Object.Enabled = false
         end select
     end sub   
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige el TIPO de etiqueta.
+    ' Llena la lista Dato3ETQ:
+    '   - Para etiquetas: el tamano (Pequeno, Mediano, Grande).
+    '   - Para Linea de Producto: el color (Gris, Azul).
+    ' OJO: en un "Select Case" solo se ejecuta el PRIMER caso que coincide.
+    ' Por eso Ventilacion, Descarga, Riesgo_electrico2 y Voltaje_peligroso solo
+    ' muestran "Pequeno" (estan en el primer caso), aunque abajo aparezcan
+    ' otra vez con mas tamanos. Si deben tener mas tamanos, hay que quitarlos
+    ' del primer caso.
+    '----------------------------------------------------------------------
     Private sub TipoETQ_Change()
         Dim dato As String, dato2 As String
         dato2 = Me.OleObjects("ClaseETQ").Object.Value
@@ -1186,7 +1502,7 @@ Public IP as string, Color as string
                     .AddItem "NA"      
             end select 
             Select case dato2
-                case "Linea de Producto"
+                case "Linea de Producto" 
                     .AddItem "Gris"
                     .AddItem "Azul"
             end select        
@@ -1194,6 +1510,12 @@ Public IP as string, Color as string
 
     end sub  
 'Conmutadoras
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la CORRIENTE de la CONMUTADORA
+    ' (conmutadora = selector que cambia entre dos fuentes).
+    ' Llena la lista de equipos:
+    '   25A -> MiniBreaker   63A -> MiniBreaker o EZC100   125A -> CVS100 o EZC100
+    '----------------------------------------------------------------------
     private sub CorrienteCOM_Change()
         Dim dato As String
         dato = Me.OleObjects("CorrienteCOM").Object.Value
@@ -1212,6 +1534,11 @@ Public IP as string, Color as string
         End With
     End Sub     
 'Transformadores
+    '----------------------------------------------------------------------
+    ' EVENTO: el usuario elige la TALLA (potencia) del TRANSFORMADOR.
+    ' Llena la lista de anchos:
+    '   Hasta 5 kVA -> 400 o 720 mm       10 kVA en adelante -> solo 720 mm
+    '----------------------------------------------------------------------
     Private Sub TallaTranf_Change()
         Dim dato As String
         dato = Me.OLEObjects("TallaTranf").Object.Value
@@ -1226,6 +1553,23 @@ Public IP as string, Color as string
             End Select
         End With
     End Sub         
+'######################################################################
+'#  PARTE 2: AL ENTRAR A LA HOJA
+'######################################################################
+'----------------------------------------------------------------------
+' Worksheet_Activate se ejecuta SOLO cada vez que el usuario abre o
+' vuelve a esta hoja. Hace tres cosas:
+'   1. Extraer_datos: lee alturas/anchos/IP de las celdas A1-A5 y llena
+'      las listas de la envolvente y de unidades lisas.
+'   2. Oculta todos los menus emergentes (cuadros con listas), para que
+'      la hoja arranque limpia.
+'   3. Llena la PRIMERA lista de cada menu. Las demas listas se llenan
+'      solas despues, con los eventos _Change de la parte 1.
+' Varias listas cambian segun el IP: con IP 30 se ofrece SFC (Frontal
+' Compacto); con otros IP se ofrece SFA (Fijo Atornillado).
+' Para agregar una opcion nueva a un menu, se agrega una linea .AddItem
+' en la seccion de ese menu.
+'----------------------------------------------------------------------
 Public Sub Worksheet_Activate()
     Extraer_datos
     'ocultar menus emergentes
@@ -1536,6 +1880,12 @@ Public Sub Worksheet_Activate()
         End With       
 END Sub
 '--- Llena un ComboBox ActiveX a partir de una cadena separada por comas
+'----------------------------------------------------------------------
+' AYUDA: llena un combo a partir de un texto separado por comas.
+' Ej: LlenarCombo miCombo, "1800,2000"  -> deja las opciones 1800 y 2000.
+' Ignora los espacios y los elementos vacios. Si queda una sola opcion,
+' la deja seleccionada.
+'----------------------------------------------------------------------
 Private Sub LlenarCombo(cbo As Object, ByVal datos As String)
     Dim partes() As String
     Dim i As Long
@@ -1553,6 +1903,12 @@ Private Sub LlenarCombo(cbo As Object, ByVal datos As String)
 
     If cbo.ListCount = 1 Then cbo.ListIndex = 0   ' si hay uno solo, lo selecciona
 End Sub
+'----------------------------------------------------------------------
+' Lee los datos generales del tablero desde las celdas de esta hoja:
+'   A1 = alturas,  A2 = anchos,  A4 = IP,  A5 = anchos de unidades lisas
+' y con ellos llena las listas de Altura y Ancho de la envolvente y la
+' lista de Ancho de las unidades lisas.
+'----------------------------------------------------------------------
 Public sub Extraer_datos()
     ' EXTRAER DATOS DE DIMENSIONES
     Altura = CStr(Me.Range("A1").Value)
@@ -1566,6 +1922,30 @@ Public sub Extraer_datos()
     'msgbox MenuUnidades
     
 End Sub
+'######################################################################
+'#  PARTE 3: BOTONES QUE ARMAN EL CODIGO Y COPIAN EL DIBUJO
+'#
+'#  COMO FUNCIONAN LOS BOTONES (todos siguen los mismos pasos):
+'#   1. 'celda' = celda de la hoja DISENO donde se pegara el dibujo.
+'#   2. Se borra la zona de vista previa NP82:QJ182 de DISENO.
+'#   3. Se lee lo que el usuario eligio en cada lista (dato1, dato2...).
+'#   4. Las opciones largas se cambian por abreviaturas
+'#      (ej: "SFI - Frontal Interno" -> "SFI", "Horizontal" -> "H").
+'#   5. Se unen las piezas y se forma el CODIGO del dibujo.
+'#   6. MoverBloque (en Modulo1) busca en la hoja de biblioteca un rango
+'#      con nombre igual a ese codigo y lo copia a DISENO.
+'#      Si el codigo no existe en la biblioteca, sale un mensaje de error
+'#      con el codigo, asi se puede revisar que falta.
+'#
+'#  IMPORTANTE: el codigo que se arma debe coincidir EXACTO con el nombre
+'#  del rango en la hoja de biblioteca. Si se cambia una abreviatura aqui,
+'#  hay que cambiar tambien los nombres en la biblioteca.
+'######################################################################
+'----------------------------------------------------------------------
+' BOTON ENVOLVENTE (la caja/gabinete del tablero).
+' Codigo: EFM_ + Altura + X + Ancho          Ej: EFM_2000X800
+' Biblioteca: hoja ENVOLVENTES.   Destino: DISENO!NS82
+'----------------------------------------------------------------------
 Public sub Envolventes()
     '========================
         celda = "NS82"
@@ -1578,6 +1958,16 @@ Public sub Envolventes()
     ResultadoENV= "EFM_" & dato1 & "X" & dato2
     MoverBloque ResultadoENV,"ENVOLVENTES", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON UNIDAD FUNCIONAL (modulo con interruptor).
+' Codigo: Tipo + Frame + Mando + X + Medida + Orientacion + Conexion
+'   Tipo:        SFI_, SFC_, SIA_, SFA_
+'   Mando:       To = Toggle, P = Prolongado, M = Motorizado
+'   Orientacion: H, HC, V, VE, VC
+'   Conexion:    _NA = Superior, _IZ = Izquierda, _DR = Derecha
+' Ej: SFI_NSX250ToX720H_DR
+' Biblioteca: hoja UF-SFI.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub UnidadesFuncionales()
     '========================
         celda = "NS132"
@@ -1621,6 +2011,12 @@ Public sub UnidadesFuncionales()
     'msgbox ResultadoUF
     MoverBloque ResultadoUF,"UF-SFI", wsActual, celda
 end sub    
+'----------------------------------------------------------------------
+' BOTON UNIDAD LISA (modulo vacio / tapa ciega).
+' Codigo: Tipo + Ancho + X + Unidades        Ej: SFI400X5u
+' (Para SIC se agrega un guion bajo: SIC_400X5u)
+' Biblioteca: hoja LISAS.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Unidades_funcionales_lisas()
     '========================
         celda = "NS132"
@@ -1641,6 +2037,16 @@ Public sub Unidades_funcionales_lisas()
     ResultadoLSS= dato1 & dato2 & "X" & dato3
     MoverBloque ResultadoLSS,"LISAS", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON CONTACTORES.
+' Codigo: UN_ + Equipo + _ + Vista + X + Tamano
+'   Equipo: Cont = Contactores, MBXAUNIT = A-Unit
+'   Vista:  FM = con frente muerto, SFM = sin frente muerto
+'   Tamano: T1_2 = Talla 1-2, T1_3 = Talla 3, 4u
+' Ej: UN_Cont_FMXT1_2
+' Si falta alguna seleccion, muestra un aviso y no hace nada.
+' Biblioteca: hoja Ufuncionales.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public Sub Contactores()
     '========================
         celda = "NS132"
@@ -1668,6 +2074,16 @@ Public Sub Contactores()
     ResultadoCT = "UN_" & dato1 & "_" & dato3 & "X" & dato2
     MoverBloque ResultadoCT, "Ufuncionales", wsActual, celda
 End Sub
+'----------------------------------------------------------------------
+' BOTON DPS (proteccion contra sobretensiones).
+' Codigo: Tipo + Fabricante + X + Ancho + _ + Equipo + Mando
+'   Tipo: SFC_D (para SFI y SFC), SIA_D
+'   Fabricante: CI = Citel, HW = HWA, CP = Ciprotec,
+'               SE = Schneider Electric, PC = Phoenix Contact
+'   Mando: To = Toggle, P = Prolongado
+' Ej: SFC_DCIX400_NSX100To
+' Biblioteca: hoja DPS.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub DPS()
     '========================
         celda = "NS132"
@@ -1700,6 +2116,11 @@ Public sub DPS()
     ResultadoDPS= dato1 & dato2 & "X" & dato3 & "_" & dato4 &  dato5
     MoverBloque ResultadoDPS,"DPS", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON EQUIPOS DE CONTROL (medidores, HMI, controladores...).
+' Codigo: SFI_ + Equipo + _ + Medida          Ej: SFI_PM_400
+' Biblioteca: hoja UCONTROL.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Equipos_Control()
     '========================
         celda = "NS132"
@@ -1712,6 +2133,13 @@ Public sub Equipos_Control()
     ResultadoCT = "SFI_" &dato1 & "_" & dato2
     MoverBloque ResultadoCT,"UCONTROL", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON ACCESORIOS DE CONTROL (clavijas, pilotos, selectores...).
+' Codigo: AC_ + Elemento + _ + Vista
+'   Vista: DA/DC = Derecha Abierta/Cerrada, IA/IC = Izquierda Abierta/Cerrada
+' Ej: AC_ClavijaRoja_DA
+' Biblioteca: hoja UCONTROL.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Accesorios_CTR()
     '========================
         celda = "NS132"
@@ -1731,6 +2159,11 @@ Public sub Accesorios_CTR()
     ResultadoACC = "AC_" & dato1 & "_" & dato2
     MoverBloque ResultadoACC,"UCONTROL", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON UNIDADES ETO (unidades especiales hechas a pedido).
+' Codigo: ETO + Ancho + X + Unidades          Ej: ETO400X5u
+' Biblioteca: hoja ETO_SFC_SFI.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Unidades_ETO()
     '========================
         celda = "NS132"
@@ -1745,6 +2178,11 @@ Public sub Unidades_ETO()
     ResultadoETO= "ETO" & dato1 & "X" & dato2 
     MoverBloque ResultadoETO,"ETO_SFC_SFI", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON EQUIPO INDIVIDUAL (contactor, amperimetro, voltimetro...).
+' Codigo: EQ_ + Equipo                        Ej: EQ_Contactor
+' Biblioteca: hoja UCONTROL.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Equipo_Individual()
     '========================
         celda = "NS132" 
@@ -1756,6 +2194,14 @@ Public sub Equipo_Individual()
     ResultadoEQ = "EQ_" & dato1
     MoverBloque ResultadoEQ,"UCONTROL", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON SERVICIOS AUXILIARES.
+'   A-Unit:   AU_ + Equipo                          Ej: AU_Switch
+'   Cubiculo: CB_ + Equipo + X + Ancho + _ + Unidades Ej: CB_BusBarX400_NA
+' Los nombres con espacios se escriben juntos (Cambio Tension ->
+' CambioTension, Pont I/O -> PontI_O).
+' Biblioteca: hoja SERVICIOS.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Servicios_Auxiliares()
     '========================
         celda = "NS132"
@@ -1783,6 +2229,15 @@ Public sub Servicios_Auxiliares()
     END IF    
     MoverBloque ResultadoSV,"SERVICIOS", wsActual, celda 
 End sub
+'----------------------------------------------------------------------
+' BOTON PLACAS DE CONTROL.
+' Codigo: PCTR_X + Tamano + X + Vista + _ + Equipo + X + Disponibilidad
+'   Tamano: PQ = Pequena, MD = Mediana, GD = Grande
+'   Vista:  FR = Frontal, LT = Lateral
+'   Disponibilidad: EXT, INT, 5P...14P (pasos) o NA
+' Ej: PCTR_XPQXFR_PMXNA
+' Biblioteca: hoja SERVICIOS.   Destino: DISENO!NS132
+'----------------------------------------------------------------------
 Public sub Placas_Control()
     '========================
         celda = "NS132"
@@ -1825,6 +2280,12 @@ Public sub Placas_Control()
     ResultadoPC= "PCTR_X" & dato1 & "X" & dato2 & "_" & dato3 & "X" & dato4    
     MoverBloque ResultadoPC,"SERVICIOS", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON COMPENSACION (bancos de condensadores).
+' Codigo: UNC_ + Equipo + X + Medida + X + Unidad
+' Ej: UNC_Botellas_GrandesX720X12
+' Biblioteca: hoja COMPENSACION.   Destino: DISENO!NU107
+'----------------------------------------------------------------------
 Public sub Compensacion()
     '========================
         celda = "NU107"
@@ -1838,6 +2299,14 @@ Public sub Compensacion()
     ResultadoCOM = "UNC_" & dato1 & "X" & dato2 & "X" & dato3
     MoverBloque ResultadoCOM,"COMPENSACION", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON BARRAJE.
+' Codigo: Orientacion + X + Medida + X + Amperaje
+'   Orientacion: HBB = Horizontal Bus Bar, HTN = Horizontal Tierra Neutro,
+'                VBB = Vertical Bus Bar
+' Ej: HBBX400X400A
+' Biblioteca: hoja BARRAJE.   Destino: DISENO!NQ96
+'----------------------------------------------------------------------
 Public sub BARRAS()
     '========================
         celda = "NQ96"
@@ -1856,6 +2325,11 @@ Public sub BARRAS()
     ResultadoBAR = dato1 & "X" & dato3 & "X" & dato2
     MoverBloque ResultadoBAR,"BARRAJE", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON FLANGE (tapa con perforacion para entrada de cables).
+' Codigo: Tipo + _FX + Ancho                  Ej: SFI_FX400
+' Biblioteca: hoja Flange.   Destino: DISENO!NQ96
+'----------------------------------------------------------------------
 Public Sub Flanges()
     Dim wsActual As Worksheet, Celda As String
     Dim dato1 As String, dato2 As String
@@ -1876,6 +2350,14 @@ Public Sub Flanges()
     MoverBloque ResultadoFLG, "Flange", wsActual, Celda
     Application.ScreenUpdating = True
 End Sub
+'----------------------------------------------------------------------
+' BOTON TRANSFERENCIA.
+' Codigo: Tipo + _UT_ + Equipo + Mando + X + Orientacion + X + Ancho + X + Conexion
+'   Mando: MN = Manual, M = Motorizado
+'   Orientacion: H / V      Conexion: SUP = Superior, NA
+' Ej: SFI_UT_NSX250MNXVX720XSUP
+' Biblioteca: hoja ATS_SFI.   Destino: DISENO!NU127
+'----------------------------------------------------------------------
 Public sub Transferencia()
     '========================
         celda = "NU127"
@@ -1910,6 +2392,13 @@ Public sub Transferencia()
     MoverBloque ResultadoTRF,"ATS_SFI", wsActual, celda
 
 End sub
+'----------------------------------------------------------------------
+' BOTON CONMUTADORAS.
+' Codigo: Tipo + _ + Corriente + _ + Equipo + ToX720 + Orientacion
+'   Corriente: C25A, C63A, C125A
+' Ej: SFI_C63A_EZC100ToX720V
+' Biblioteca: hoja Conmutadora.   Destino: DISENO!NS113
+'----------------------------------------------------------------------
 Public sub Conmutadores()
     '========================
         celda = "NS113"
@@ -1937,6 +2426,11 @@ Public sub Conmutadores()
     ResultadoCOMT= dato1 & "_" & dato2 & "_" & dato3 & "ToX720" & dato4
     MoverBloque ResultadoCOMT,"Conmutadora", wsActual, celda
 End Sub
+'----------------------------------------------------------------------
+' BOTON TRANSFORMADORES.
+' Codigo: Tipo + _TR + Talla + X + Ancho      Ej: SFA_TR3_5kVAX400
+' Biblioteca: hoja TRAFO.   Destino: DISENO!NQ99
+'----------------------------------------------------------------------
 Public Sub Transformadores()
     Dim wsActual As Worksheet, Celda As String
     Dim dato1 As String, dato2 As String, dato3 As String
@@ -1956,6 +2450,12 @@ Public Sub Transformadores()
     MoverBloque ResultadoTFM, "TRAFO", wsActual, Celda
     Application.ScreenUpdating = True
 End Sub  
+'----------------------------------------------------------------------
+' BOTON ACCESORIOS MTM (techos, cancamos, habladores, celosias...).
+' Codigo: ACC_ + Tipo + X + Medida            Ej: ACC_Techo_FrontalX400
+' Biblioteca: hoja "ACCESOSRIOS MTM" (asi esta escrito el nombre).
+' Destino: DISENO!NS104
+'----------------------------------------------------------------------
 Public sub ACESORIOS_MTM()
     '========================
         celda = "NS104"
@@ -1968,6 +2468,14 @@ Public sub ACESORIOS_MTM()
     ResultadoACM = "ACC_" & dato1 & "X" & dato2
     MoverBloque ResultadoACM,"ACCESOSRIOS MTM", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON ETIQUETAS.
+'   Etiqueta:          E_ + Tipo + X + Tamano   Ej: E_Codigo_QRX1
+'                      (Tamano: 1 = Pequeno, 2 = Mediano, 3 = Grande)
+'   Linea de Producto: L_ + Tipo + X + Color    Ej: L_G_FlexXGris
+'   Logo de clientes:  LC_ + Cliente            Ej: LC_Ecopetrol
+' Biblioteca: hoja ETIQUETAS.   Destino: DISENO!NS104
+'----------------------------------------------------------------------
 Public sub  ETIQUETAS()
     '========================
         celda = "NS104"
@@ -1997,6 +2505,13 @@ Public sub  ETIQUETAS()
     End Select
     MoverBloque ResultadoETQ,"ETIQUETAS", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON COTAS (medidas que se dibujan en el plano).
+' Convierte la opcion elegida en su codigo:
+'   "Ancho: 400mm" -> C_400,  "Altura: 2000mm" -> C_2000,
+'   "Corte Tren" -> Corte_Tren, etc.
+' Biblioteca: hoja COTAS.   Destino: DISENO!NS104
+'----------------------------------------------------------------------
 public sub COTAS()
     '========================
         celda = "NS104"
@@ -2025,6 +2540,21 @@ public sub COTAS()
     ResultadoCOT = dato1
     MoverBloque ResultadoCOT,"COTAS", wsActual, celda
 End sub
+'----------------------------------------------------------------------
+' BOTON CAMBIAR COLOR DEL TABLERO (vista frontal en la hoja DISENO).
+' 1. Lee el color elegido en la lista ColorConf (RAL 7035, RAL 7032,
+'    RAL 9003, RAL 9004, Naranja o Amarillo).
+' 2. Recorre una por una las celdas de DISENO!BZ57:MY155.
+' 3. Si la celda esta pintada con alguno de los OTROS colores de tablero,
+'    la repinta con el color elegido. Las celdas de cualquier otro color
+'    (lineas, textos, equipos) NO se tocan.
+' Colores usados (rojo, verde, azul):
+'   RAL 7035 = 197,199,196   RAL 7032 = 181,176,161   RAL 9003 = 236,236,231
+'   RAL 9004 = 43,43,44      Naranja  = 201,133,12    Amarillo = 235,198,21
+'   Tambien se reconocen como color de tablero 244,244,244 y 181,184,177.
+' Al terminar muestra el mensaje "Proceso Finalizado con Exito".
+' Nota: recorre muchas celdas, por eso puede tardar unos segundos.
+'----------------------------------------------------------------------
 Public Sub Cambiodecolor() 'Vista frontal
     Dim ws As Worksheet
     Dim celda As Range
